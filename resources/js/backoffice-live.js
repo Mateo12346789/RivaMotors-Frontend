@@ -377,7 +377,101 @@ function carForm() {
     );
 }
 
+// ---------------------------------------------------------------- logs
+
+// The backend's request log (GET logs.json, admins only). The backend filters and limits it,
+// so only the rows on screen are sent; each change of a filter asks again.
+const RESULTS = { 2: ['success', 'Success'], 3: ['sea', 'Redirect'], 4: ['warning', 'Refused'], 5: ['danger', 'Error'] };
+
+function logResult(status) {
+    const [tone, label] = RESULTS[Math.floor(status / 100)] || ['', 'Unknown'];
+    return `<span class="badge${tone ? ' badge--' + tone : ''}">${status} ${label}</span>`;
+}
+
+function logTime(value) {
+    const time = new Date(value);
+    return Number.isNaN(time.getTime()) ? '' : time.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function dayLabel(day) {
+    const date = new Date(day + 'T12:00:00');
+    return Number.isNaN(date.getTime()) ? day : date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+async function logs() {
+    const body = $('[data-logs-body]');
+    if (!body) return;
+    const method = $('[data-log-method]');
+    const day = $('[data-log-date]');
+    const limit = $('[data-log-limit]');
+    const chips = $$('[data-log-status]');
+    const count = $('[data-logs-count]');
+    const empty = $('[data-logs-empty]');
+    let status = '';
+    // The log only has the user's id: their names come from the users list, once
+    const names = api('GET', 'users.json')
+        .then((list) => Object.fromEntries(list.map((u) => [u.id, `${u.first_name} ${u.last_name}`])))
+        .catch(() => ({}));
+
+    const load = async () => {
+        const query = new URLSearchParams({ limit: limit.value });
+        if (status) query.set('status', status);
+        if (method.value) query.set('method', method.value);
+        if (day.value) query.set('date', day.value);
+        body.setAttribute('aria-busy', 'true');
+        let answer;
+        let who;
+        try {
+            [answer, who] = await Promise.all([api('GET', `logs.json?${query}`, undefined, { whole: true }), names]);
+        } catch (e) {
+            toast(e.message);
+            return;
+        } finally {
+            body.removeAttribute('aria-busy');
+        }
+        const { data: rows, meta } = answer;
+
+        // The days the backend has a log for (it keeps 14)
+        if (day.options.length !== meta.dates.length) {
+            day.innerHTML = meta.dates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(dayLabel(d))}</option>`).join('');
+        }
+        day.value = meta.date;
+        Object.entries(meta.summary).forEach(([key, n]) => {
+            const el = $(`[data-log-count="${key}"]`);
+            if (el) el.textContent = n;
+        });
+        chips.forEach((c) => c.setAttribute('aria-pressed', c.dataset.logStatus === status));
+
+        body.innerHTML = rows
+            .map((r) => {
+                const user = r.actor_id ? escapeHtml(who[r.actor_id] || `User ${r.actor_id}`) : '<span class="caption">Not logged in</span>';
+                return `<tr>
+                    <td class="nowrap num">${escapeHtml(logTime(r.time))}</td>
+                    <td><span class="mono">${escapeHtml(r.method)}</span></td>
+                    <td><span class="mono">/${escapeHtml(r.route)}</span></td>
+                    <td class="nowrap">${logResult(r.status)}</td>
+                    <td class="right num nowrap">${r.duration_ms.toLocaleString('en-GB', { maximumFractionDigits: 1 })} ms</td>
+                    <td class="nowrap">${user}</td>
+                    <td><span class="mono caption" title="${escapeHtml(r.request_id || '')}">${escapeHtml((r.request_id || '').slice(0, 8))}</span></td>
+                </tr>`;
+            })
+            .join('');
+        count.textContent = `Showing ${rows.length} of ${meta.matching} matching requests on ${dayLabel(meta.date)}, newest first`;
+        empty.hidden = rows.length > 0;
+    };
+
+    chips.forEach((chip) =>
+        chip.addEventListener('click', () => {
+            status = chip.dataset.logStatus;
+            load();
+        }),
+    );
+    [method, day, limit].forEach((el) => el.addEventListener('change', load));
+    $('[data-logs-refresh]')?.addEventListener('click', load);
+    await load();
+}
+
 export async function initBackofficeLive() {
-    await Promise.all([dashboard(), cars(), sales(), users(), extras()]);
+    await Promise.all([dashboard(), cars(), sales(), users(), extras(), logs()]);
     carForm();
 }

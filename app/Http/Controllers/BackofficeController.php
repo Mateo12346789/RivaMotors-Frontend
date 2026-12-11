@@ -101,6 +101,12 @@ class BackofficeController extends Controller
         return view('backoffice.extras', ['area' => 'admin', 'additions' => Catalog::additions()]);
     }
 
+    /** The backend's API request log. Only the browser reads it (GET logs.json, admins only). */
+    public function adminLogs(): View
+    {
+        return view('backoffice.logs', ['live' => Catalog::live()]);
+    }
+
     /**
      * The demo salesperson's cars. With the backend, who is logged in is only known in the
      * browser, so every car is sent and the browser keeps the salesperson's own.

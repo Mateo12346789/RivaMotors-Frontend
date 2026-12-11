@@ -25,8 +25,11 @@ export function connected() {
     return apiUrl() !== '';
 }
 
-/** Calls the API and returns its "data". Throws ApiError for any error answer. */
-export async function request(method, path, body) {
+/**
+ * Calls the API and returns its "data" (with { whole: true }: the whole answer, "meta" too).
+ * Throws ApiError for any error answer.
+ */
+export async function request(method, path, body, { whole = false } = {}) {
     const headers = { Accept: 'application/json' };
     const token = store.get('token');
     if (token) headers.Authorization = 'Bearer ' + token;
@@ -55,7 +58,7 @@ export async function request(method, path, body) {
         }
         throw new ApiError(response.status, json);
     }
-    return json?.data ?? json;
+    return whole ? json : (json?.data ?? json);
 }
 
 /** First message of a 422 answer, for showing under a form. */

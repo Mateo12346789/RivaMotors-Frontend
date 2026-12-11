@@ -8,6 +8,7 @@
             'sales' => ['Sales', page('admin.sales'), 'receipt'],
             'users' => ['Users', page('admin.users'), 'users'],
             'extras' => ['Extras', page('admin.extras'), 'tag'],
+            'logs' => ['Logs', page('admin.logs'), 'clock'],
         ]
         : [
             'dashboard' => ['Dashboard', page('sales.dashboard'), 'dashboard'],

@@ -41,6 +41,7 @@ Route::controller(BackofficeController::class)->group(function () {
     Route::get('/admin/sales', 'adminSales')->name('admin.sales');
     Route::get('/admin/users', 'adminUsers')->name('admin.users');
     Route::get('/admin/extras', 'adminExtras')->name('admin.extras');
+    Route::get('/admin/logs', 'adminLogs')->name('admin.logs');
 });
 
 /*

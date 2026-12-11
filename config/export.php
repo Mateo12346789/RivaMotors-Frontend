@@ -49,6 +49,7 @@ return [
         'admin/sales',
         'admin/users',
         'admin/extras',
+        'admin/logs',
     ], $carPages),
 
     'include_files' => [
