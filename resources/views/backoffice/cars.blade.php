@@ -2,7 +2,7 @@
     <div class="bo-head">
         <div class="stack" style="--stack: var(--space-1)">
             <h1 class="heading">{{ $area === 'admin' ? 'Cars' : 'My cars' }}</h1>
-            <p class="muted">{{ $area === 'admin' ? 'Everything on the lot, in one list.' : 'Cars you look after. Change a status when a customer reserves or buys.' }}</p>
+            <p class="muted">{{ $area === 'admin' ? 'Everything on the lot, in one list.' : 'Cars you look after. Click Edit to change a car\'s details, price, extras or photos.' }}</p>
         </div>
         <a class="btn btn--primary" href="{{ page($area.'.cars.create') }}"><x-icon name="plus" /> Add a car</a>
     </div>
@@ -33,6 +33,7 @@
                     <th scope="col" class="right">Price</th>
                     @if ($area === 'admin')<th scope="col">Salesperson</th>@endif
                     <th scope="col">Status</th>
+                    <th scope="col"><span class="sr-only">Edit</span></th>
                 </tr>
             </thead>
             <tbody data-table-body>
@@ -61,6 +62,7 @@
                                 @endforeach
                             </select>
                         </td>
+                        <td class="right"><a class="btn btn--secondary btn--sm" href="{{ page($area.'.cars.edit') }}?id={{ $car['id'] }}" aria-label="Edit {{ $car['name'] }}" data-car-edit>Edit</a></td>
                     </tr>
                 @endforeach
             </tbody>

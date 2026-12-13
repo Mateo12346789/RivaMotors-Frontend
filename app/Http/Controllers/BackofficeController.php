@@ -46,6 +46,12 @@ class BackofficeController extends Controller
         return $this->carForm('sales');
     }
 
+    /** The same form, filled in by the browser from the backend (?id=11). */
+    public function salesEditCar(): View
+    {
+        return $this->carForm('sales', true);
+    }
+
     public function salesOrders(): View
     {
         return view('backoffice.sales', [
@@ -82,6 +88,11 @@ class BackofficeController extends Controller
         return $this->carForm('admin');
     }
 
+    public function adminEditCar(): View
+    {
+        return $this->carForm('admin', true);
+    }
+
     public function adminSales(): View
     {
         return view('backoffice.sales', ['area' => 'admin', 'sales' => Catalog::sales()]);
@@ -116,10 +127,11 @@ class BackofficeController extends Controller
         return Catalog::live() ? Catalog::cars() : Catalog::cars()->where('salesman_id', self::DEMO_SALESMAN_ID);
     }
 
-    private function carForm(string $area): View
+    private function carForm(string $area, bool $edit = false): View
     {
         return view('backoffice.car-form', [
             'area' => $area,
+            'edit' => $edit,
             'team' => Catalog::salesTeam(),
             'additions' => Catalog::additions()->where('is_active', true),
         ]);

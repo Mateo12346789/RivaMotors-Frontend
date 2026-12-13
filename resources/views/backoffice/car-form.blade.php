@@ -1,12 +1,13 @@
-<x-layouts.backoffice :area="$area" nav="add" title="Add a car">
+@php($edit = $edit ?? false)
+<x-layouts.backoffice :area="$area" :nav="$edit ? 'cars' : 'add'" :title="$edit ? 'Edit car' : 'Add a car'">
     <div class="bo-head">
         <div class="stack" style="--stack: var(--space-1)">
-            <h1 class="heading">Add a car</h1>
-            <p class="muted">Fill in what is on the registration papers. The preview shows how the car will look in the shop.</p>
+            <h1 class="heading" @if ($edit) data-edit-title @endif>{{ $edit ? 'Edit car' : 'Add a car' }}</h1>
+            <p class="muted">{{ $edit ? 'Change the details, the price, the extras or the photos, then save. The shop shows the changes straight away.' : 'Fill in what is on the registration papers. The preview shows how the car will look in the shop.' }}</p>
         </div>
     </div>
 
-    <form class="bo-grid" novalidate data-car-form data-area="{{ $area }}" aria-label="New car">
+    <form class="bo-grid" novalidate data-car-form data-area="{{ $area }}" @if ($edit) data-edit aria-busy="true" @endif aria-label="{{ $edit ? 'Edit car' : 'New car' }}">
         <div class="stack" style="--stack: var(--space-5)">
             <section class="form-section" aria-labelledby="sec-car">
                 <h2 class="title" id="sec-car">The car</h2>
@@ -131,9 +132,13 @@
 
             <section class="form-section" aria-labelledby="sec-photos">
                 <h2 class="title" id="sec-photos">Photos</h2>
+                @if ($edit)
+                    <p class="caption" data-photo-existing-note>The photos in the shop now. The first one is the main photo.</p>
+                    <div class="photo-previews photo-existing" data-photo-existing></div>
+                @endif
                 <label class="dropzone" for="c-photos">
                     <x-icon name="upload" :size="28" />
-                    <strong>Choose photos</strong>
+                    <strong>{{ $edit ? 'Add more photos' : 'Choose photos' }}</strong>
                     <span class="caption">16:10, side or three-quarter view, plain background. JPG or PNG.</span>
                 </label>
                 <input class="sr-only" id="c-photos" name="photos" type="file" accept="image/*" multiple data-photo-input>
@@ -141,8 +146,11 @@
             </section>
 
             <div class="form-actions">
+                @if ($edit)
+                    <button type="button" class="btn btn--ghost btn--lg form-actions__delete" data-car-delete>Delete car</button>
+                @endif
                 <a class="btn btn--secondary btn--lg" href="{{ page($area.'.cars') }}">Cancel</a>
-                <button type="submit" class="btn btn--primary btn--lg">Publish car</button>
+                <button type="submit" class="btn btn--primary btn--lg">{{ $edit ? 'Save changes' : 'Publish car' }}</button>
             </div>
         </div>
 

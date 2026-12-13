@@ -33,11 +33,13 @@ Route::controller(BackofficeController::class)->group(function () {
     Route::get('/sales', 'salesDashboard')->name('sales.dashboard');
     Route::get('/sales/cars', 'salesCars')->name('sales.cars');
     Route::get('/sales/cars/new', 'salesAddCar')->name('sales.cars.create');
+    Route::get('/sales/cars/edit', 'salesEditCar')->name('sales.cars.edit');
     Route::get('/sales/orders', 'salesOrders')->name('sales.orders');
 
     Route::get('/admin', 'adminDashboard')->name('admin.dashboard');
     Route::get('/admin/cars', 'adminCars')->name('admin.cars');
     Route::get('/admin/cars/new', 'adminAddCar')->name('admin.cars.create');
+    Route::get('/admin/cars/edit', 'adminEditCar')->name('admin.cars.edit');
     Route::get('/admin/sales', 'adminSales')->name('admin.sales');
     Route::get('/admin/users', 'adminUsers')->name('admin.users');
     Route::get('/admin/extras', 'adminExtras')->name('admin.extras');

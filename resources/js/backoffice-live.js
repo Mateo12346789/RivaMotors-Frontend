@@ -314,6 +314,11 @@ function carForm() {
     description.required = true;
     description.dataset.error = 'Describe the car in a sentence or two.';
 
+    if ('edit' in form.dataset) {
+        editCarForm(form, { el, val, number, salesman });
+        return;
+    }
+
     form.addEventListener(
         'submit',
         async (event) => {
@@ -322,24 +327,7 @@ function carForm() {
             if (!validate(form)) return;
             const button = $('button[type="submit"]', form);
             button.classList.add('is-loading');
-            const body = {
-                brand: val('brand'),
-                model: val('model'),
-                variant: val('variant'),
-                is_used: val('is_used') === '1',
-                car_category: val('car_category'),
-                colour: val('colour'),
-                production_year: number('production_year'),
-                mileage: number('mileage'),
-                vin: val('vin').toUpperCase(),
-                engine_type: val('engine_type'),
-                transmission: val('transmission'),
-                number_of_gears: number('number_of_gears'),
-                horsepower: number('horsepower'),
-                engine: val('engine'),
-                price: number('price'),
-                description: val('description'),
-            };
+            const body = carFields(val, number);
             if (salesman && !salesman.closest('.field').hidden) body.salesman_id = Number(salesman.value);
             let car;
             try {
@@ -375,6 +363,164 @@ function carForm() {
         },
         { capture: true },
     );
+}
+
+/** The form's fields as the backend's car (POST cars and POST cars/{id}/update). */
+function carFields(val, number) {
+    return {
+        brand: val('brand'),
+        model: val('model'),
+        variant: val('variant'),
+        is_used: val('is_used') === '1',
+        car_category: val('car_category'),
+        colour: val('colour'),
+        production_year: number('production_year'),
+        mileage: number('mileage'),
+        vin: val('vin').toUpperCase(),
+        engine_type: val('engine_type'),
+        transmission: val('transmission'),
+        number_of_gears: number('number_of_gears'),
+        horsepower: number('horsepower'),
+        engine: val('engine'),
+        price: number('price'),
+        description: val('description'),
+    };
+}
+
+// ---------------------------------------------------------------- edit a car
+
+// The add form, filled in from GET backoffice/cars/{id} (?id= in the address). Saving sends
+// POST cars/{id}/update, then the extras and any new photos; photos can also be removed one
+// by one, and the car deleted. The backend checks that a salesperson only edits their own cars.
+async function editCarForm(form, { el, val, number, salesman }) {
+    const id = Number(new URLSearchParams(window.location.search).get('id'));
+    const title = $('[data-edit-title]');
+    const submit = $('button[type="submit"]', form);
+    const removeButton = $('[data-car-delete]', form);
+    // Who sells the car is not changed here
+    salesman?.closest('.field')?.setAttribute('hidden', '');
+
+    const giveUp = (message) => {
+        form.innerHTML = `<div class="empty"><h2 class="title">${escapeHtml(message)}</h2>
+            <p class="muted"><a href="${data().routes.carsList}">Back to the cars</a></p></div>`;
+        form.removeAttribute('aria-busy');
+    };
+    if (!Number.isInteger(id) || id < 1) return giveUp('No car was chosen.');
+
+    let car;
+    try {
+        car = await api('GET', `backoffice/cars/${id}`);
+    } catch (e) {
+        return giveUp(e.status === 403 ? 'This is not your car.' : e.status === 404 ? 'This car does not exist any more.' : e.message);
+    }
+
+    // Fill in the form
+    const text = ['brand', 'model', 'variant', 'colour', 'production_year', 'mileage', 'vin', 'number_of_gears', 'horsepower', 'engine', 'description'];
+    text.forEach((name) => {
+        if (el(name) && car[name] !== null && car[name] !== undefined) el(name).value = car[name];
+    });
+    el('price').value = Math.round(Number(car.price));
+    el('car_category').value = car.car_category;
+    const pick = (name, value) => $$(`input[name="${name}"]`, form).forEach((radio) => (radio.checked = radio.value === String(value)));
+    pick('is_used', car.is_used ? '1' : '0');
+    pick('engine_type', car.engine_type);
+    pick('transmission', car.transmission);
+    const boxes = $$('input[name="additions"]', form);
+    boxes.forEach((box) => (box.checked = car.addition_ids.includes(Number(box.value))));
+    // Extras the admin has hidden are not in the list, but stay with the car
+    const keptExtras = car.addition_ids.filter((extra) => !boxes.some((box) => Number(box.value) === extra));
+    const name = `${car.brand} ${car.model}`;
+    title.textContent = `Edit ${name}`;
+    document.title = `Edit ${name} | ${document.title.split('|').pop().trim()}`;
+    form.dispatchEvent(new Event('input')); // the shop preview
+
+    // The photos it has now
+    const photos = $('[data-photo-existing]');
+    const showPhotos = async () => {
+        let list = [];
+        try {
+            list = await api('GET', `cars/${id}/images.json`);
+        } catch (e) {
+            toast(e.message);
+        }
+        photos.innerHTML = list.length
+            ? list
+                  .map((photo, i) => `<figure>
+                        <img src="${escapeHtml(photo.url)}" alt="Photo ${i + 1} of the ${escapeHtml(name)}">
+                        ${photo.is_primary ? '<span class="badge badge--signal">Main</span>' : ''}
+                        <button type="button" data-photo-remove="${photo.id}" aria-label="Remove photo ${i + 1}" title="Remove this photo">×</button>
+                    </figure>`)
+                  .join('')
+            : '<p class="caption">No photos yet. Add some below.</p>';
+        const main = list.find((photo) => photo.is_primary) || list[0];
+        if (main && !$('[data-photo-input]').files.length) $('[data-preview-image]').src = main.url;
+    };
+    photos.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-photo-remove]');
+        if (!button || !window.confirm('Remove this photo from the car?')) return;
+        button.disabled = true;
+        try {
+            await api('POST', `images/${button.dataset.photoRemove}/delete`);
+            toast('Photo removed');
+        } catch (e) {
+            toast(e.message);
+        }
+        showPhotos();
+    });
+    await showPhotos();
+    form.removeAttribute('aria-busy');
+
+    form.addEventListener(
+        'submit',
+        async (event) => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (!validate(form)) return;
+            submit.classList.add('is-loading');
+            try {
+                await api('POST', `cars/${id}/update`, carFields(val, number));
+            } catch (e) {
+                submit.classList.remove('is-loading');
+                Object.entries(e.details || {}).forEach(([key, messages]) => {
+                    if (el(key) && !(el(key) instanceof RadioNodeList)) showError(el(key), messages[0]);
+                });
+                toast(firstDetail(e));
+                return;
+            }
+            // The details are saved: a later problem is reported on the cars list
+            let problem = '';
+            try {
+                const chosen = $$('input[name="additions"]:checked', form).map((box) => Number(box.value));
+                await api('POST', `cars/${id}/additions`, { addition_ids: [...chosen, ...keptExtras] });
+                for (const file of Array.from($('[data-photo-input]').files).slice(0, 12)) {
+                    const upload = new FormData();
+                    upload.append('image', file);
+                    await api('POST', `cars/${id}/images`, upload).catch((e) => {
+                        problem = `${file.name} was not uploaded: ${e.message}`;
+                    });
+                }
+            } catch (e) {
+                problem = `Its extras could not be saved: ${e.message}`;
+            }
+            store.set('flash', `${val('brand')} ${val('model')} is saved${problem ? '. ' + problem : ''}`);
+            window.location.href = data().routes.carsList;
+        },
+        { capture: true },
+    );
+
+    removeButton?.addEventListener('click', async () => {
+        if (!window.confirm(`Delete the ${name}? It disappears from the shop, with its photos. This cannot be undone.`)) return;
+        removeButton.classList.add('is-loading');
+        try {
+            await api('POST', `cars/${id}/delete`);
+        } catch (e) {
+            removeButton.classList.remove('is-loading');
+            toast(e.status === 409 ? 'This car has sales, so it stays in the records and cannot be deleted.' : e.message);
+            return;
+        }
+        store.set('flash', `${name} is deleted`);
+        window.location.href = data().routes.carsList;
+    });
 }
 
 // ---------------------------------------------------------------- logs

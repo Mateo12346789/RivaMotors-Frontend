@@ -123,6 +123,13 @@ function initSalesRows() {
 function initCarForm(simulated = true) {
     const form = $('[data-car-form]');
     if (!form) return;
+    // Editing changes a saved car: without the backend there is none to change
+    if (simulated && 'edit' in form.dataset) {
+        form.innerHTML = `<div class="empty"><h2 class="title">Editing a car needs the backend</h2>
+            <p class="muted">Start the app with Docker to change cars. <a href="${data().routes.carsList}">Back to the cars</a></p></div>`;
+        form.removeAttribute('aria-busy');
+        return;
+    }
     const el = (name) => form.elements[name];
     const val = (name) => {
         const field = el(name);

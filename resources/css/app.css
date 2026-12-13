@@ -4116,6 +4116,43 @@ fieldset > legend {
     width: 100%;
 }
 
+/* Photos already on a car (edit page), each with a remove button */
+.photo-existing figure {
+    position: relative;
+    margin: 0;
+}
+
+.photo-existing .badge {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+}
+
+.photo-existing button {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.65);
+    color: #fff;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.photo-existing button:focus-visible {
+    outline: 2px solid var(--signal, #fff);
+    outline-offset: 2px;
+}
+
+.form-actions__delete {
+    margin-right: auto;
+    color: var(--danger);
+}
+
 .form-actions {
     position: sticky;
     bottom: 0;
