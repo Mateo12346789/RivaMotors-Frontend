@@ -8,14 +8,14 @@ The look is a car studio, inspired by premium dealer sites: every car is cut out
 
 ## Run the whole project (Docker)
 
-This runs everything on your own computer: the database, the backend team's API (built straight from https://github.com/dk129213/Backend) and this website. You only need **Docker Desktop** and **Git**, no PHP or Node.
+This runs everything on your own computer: the database, the backend team's API (built straight from https://github.com/Mateo12346789/RivaMotors-Backend) and this website. You only need **Docker Desktop** and **Git**, no PHP or Node.
 
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and [Git](https://git-scm.com/downloads), then start Docker Desktop.
 2. Download the project and make your settings file:
 
    ```powershell
-   git clone https://github.com/dk129213/FrontEndProject.git
-   cd FrontEndProject
+   git clone https://github.com/Mateo12346789/RivaMotors-Frontend.git
+   cd RivaMotors-Frontend
    copy .env.example .env
    ```
 

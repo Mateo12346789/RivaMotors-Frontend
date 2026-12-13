@@ -28,7 +28,7 @@ services:
     build:
       context: docker/backend
       args:
-        BACKEND_REPO: ${BACKEND_REPO:-https://github.com/dk129213/Backend.git}
+        BACKEND_REPO: ${BACKEND_REPO:-https://github.com/Mateo12346789/RivaMotors-Backend.git}
         BACKEND_REF: ${BACKEND_REF:-main}
     environment:
       APP_ENV: production

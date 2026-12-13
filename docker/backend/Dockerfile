@@ -10,7 +10,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-ARG BACKEND_REPO=https://github.com/dk129213/Backend.git
+ARG BACKEND_REPO=https://github.com/Mateo12346789/RivaMotors-Backend.git
 ARG BACKEND_REF=main
 ADD ${BACKEND_REPO}#${BACKEND_REF} /app
 WORKDIR /app
